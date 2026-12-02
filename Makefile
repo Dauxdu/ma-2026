@@ -1,7 +1,13 @@
-.PHONY: init run
+PYTHON ?= .venv/bin/python
+
+.PHONY: init run-stad run-sals
 
 init:
-	pip install --upgrade pip && pip install -r requirements.txt
+	python3 -m venv .venv
+	$(PYTHON) -m pip install -r requirements.txt
 
-run:
-	python3 main.py data/var_01.csv --k-max 50 --orders 2 20
+run-stad:
+	$(PYTHON) 01-stad/main.py 01-stad/data/var_01.csv --k-max 50 --orders 2 20
+
+run-sals:
+	$(PYTHON) 02-sals/main.py
