@@ -30,7 +30,7 @@ def _save(fig: plt.Figure, path: Path) -> None:
 
 def _draw_zp(ax: plt.Axes, notch: NotchFilter) -> None:
     t = np.exp(1j * np.linspace(0, 2 * np.pi, 1441))
-    ax.plot(t.real, t.imag, color="gray", label="Единичная окружность")
+    ax.plot(t.real, t.imag, color="gray", label="Единичная окружность |z| = 1")
     ax.plot(
         notch.radius * t.real,
         notch.radius * t.imag,
@@ -44,16 +44,21 @@ def _draw_zp(ax: plt.Axes, notch: NotchFilter) -> None:
         facecolors="none",
         edgecolors="C0",
         s=90,
-        label="Нули",
+        label="Нули (z₀, z̄₀)",
     )
     ax.scatter(
-        notch.poles.real, notch.poles.imag, marker="x", color="C1", s=65, label="Полюса"
+        notch.poles.real,
+        notch.poles.imag,
+        marker="x",
+        color="C1",
+        s=65,
+        label="Полюса (p₀, p̄₀)",
     )
     ax.set(aspect="equal")
 
 
 def plot_poles_zeros(notch: NotchFilter, path: Path) -> None:
-    """Карта нулей и полюсов: область сходимости и увеличенная верхняя пара."""
+    """Карта нулей и полюсов: область сходимости |z| > r и увеличенная верхняя пара."""
     with plt.style.context(DARK_THEME):
         fig, (ax, zoom) = plt.subplots(1, 2, figsize=(11, 5.5), layout="constrained")
         fig.get_layout_engine().set(wspace=0.1)
@@ -151,24 +156,24 @@ def plot_poles_zeros(notch: NotchFilter, path: Path) -> None:
 def plot_filtering(
     traffic: np.ndarray,
     filtered: np.ndarray,
-    x_k: np.ndarray,
-    y_k: np.ndarray,
-    k: int,
-    k_max: int,
+    X_k: np.ndarray,
+    Y_k: np.ndarray,
+    k0: int,
+    K_max: int,
     path: Path,
 ) -> None:
-    """Исходный и очищенный ряд во времени и по спектру."""
+    """Исходный x[n] и очищенный y[n] ряд во времени и по спектру (|X_k|, |Y_k|)."""
     with plt.style.context(DARK_THEME):
         fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11, 7), layout="constrained")
-        ax1.plot(traffic, lw=0.9, label="Исходный ряд")
-        ax1.plot(filtered, lw=0.9, alpha=0.8, label="После фильтрации")
-        ax1.set(xlabel="Номер отсчёта", ylabel="пакетов/с")
+        ax1.plot(traffic, lw=0.9, label="Исходный ряд x[n]")
+        ax1.plot(filtered, lw=0.9, alpha=0.8, label="После фильтрации y[n]")
+        ax1.set(xlabel="Номер отсчёта n", ylabel="пакетов/с")
 
-        bins, n = np.arange(1, k_max + 1), len(traffic)
-        ax2.plot(bins, 2 * np.abs(x_k[bins]) / n, ".-", label="До фильтрации")
-        ax2.plot(bins, 2 * np.abs(y_k[bins]) / n, ".-", label="После фильтрации")
-        ax2.axvline(k, color="gray", ls="--", label=f"k = {k}")
-        ax2.set(xlabel="Номер гармоники k", ylabel="Амплитуда")
+        bins, N = np.arange(1, K_max + 1), len(traffic)
+        ax2.plot(bins, 2 * np.abs(X_k[bins]) / N, ".-", label="До фильтрации")
+        ax2.plot(bins, 2 * np.abs(Y_k[bins]) / N, ".-", label="После фильтрации")
+        ax2.axvline(k0, color="gray", ls="--", label=f"k₀ = {k0}")
+        ax2.set(xlabel="Номер гармоники k", ylabel="Амплитуда A_k")
 
         for ax in (ax1, ax2):
             ax.grid(alpha=0.25)
