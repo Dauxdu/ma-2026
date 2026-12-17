@@ -13,17 +13,15 @@ sys.path.insert(0, str(ROOT.parent / "01-stad" / "src"))
 from dft import amplitudes, fourier_coefficients, three_sigma_peaks
 
 K_MAX = 50
+K_MIN = 1
 K_MODEL = 5
+R_MIN = 0
+R_MAX = 1
 
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument(
-        "data",
-        type=Path,
-        nargs="?",
-        default=ROOT.parent / "01-stad" / "data" / "var_01.csv",
-    )
+    p.add_argument("data", type=Path, help="путь до .csv файла")
     p.add_argument(
         "--k", dest="k0", type=int, help=f"аномальная гармоника k₀ (1–{K_MAX})"
     )
@@ -32,10 +30,10 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument("--output", type=Path, default=ROOT)
     args = p.parse_args()
-    if args.k0 is not None and not 1 <= args.k0 <= K_MAX:
+    if args.k0 is not None and not K_MIN <= args.k0 <= K_MAX:
         p.error(f"--k должен быть от 1 до {K_MAX}")
-    if not 0 < args.radius < 1:
-        p.error("--radius должен лежать в (0, 1)")
+    if not R_MIN < args.radius < R_MAX:
+        p.error(f"--radius должен лежать в ({R_MIN}, {R_MAX})")
     return args
 
 
@@ -44,7 +42,14 @@ def load_traffic(path: Path) -> np.ndarray:
         traffic = pd.to_numeric(
             pd.read_csv(path).sort_values("index")["traffic"]
         ).to_numpy()
-    except Exception as exc:
+    except (
+        OSError,
+        pd.errors.ParserError,
+        pd.errors.EmptyDataError,
+        KeyError,
+        TypeError,
+        ValueError,
+    ) as exc:
         sys.exit(f"Ошибка чтения {path}: {exc}")
     if len(traffic) <= 2 * K_MAX or not np.isfinite(traffic).all():
         sys.exit(f"Некорректный ряд в {path}")
