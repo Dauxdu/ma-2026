@@ -34,8 +34,8 @@ def parse_args() -> argparse.Namespace:
     args = p.parse_args()
     if args.k0 is not None and not 1 <= args.k0 <= K_MAX:
         p.error(f"--k должен быть от 1 до {K_MAX}")
-    if not 0.8 < args.radius < 0.99:
-        p.error("--radius должен лежать в (0.8, 0.99)")
+    if not 0 < args.radius < 1:
+        p.error("--radius должен лежать в (0, 1)")
     return args
 
 

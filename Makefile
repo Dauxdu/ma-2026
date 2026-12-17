@@ -10,4 +10,4 @@ run-stad:
 	$(PYTHON) 01-stad/main.py 01-stad/data/var_01.csv --k-max 50 --orders 2 20
 
 run-sals:
-	$(PYTHON) 02-sals/main.py
+	$(PYTHON) 02-sals/main.py 01-stad/data/var_01.csv --radius 0.95
