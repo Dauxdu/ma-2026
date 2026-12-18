@@ -44,7 +44,7 @@ def _draw_zp(ax: plt.Axes, notch: NotchFilter) -> None:
         facecolors="none",
         edgecolors="C0",
         s=90,
-        label="Нули (z₀, z̄₀)",
+        label="Нули (zₘ, z̄ₘ)",
     )
     ax.scatter(
         notch.poles.real,
@@ -52,7 +52,7 @@ def _draw_zp(ax: plt.Axes, notch: NotchFilter) -> None:
         marker="x",
         color="C1",
         s=65,
-        label="Полюса (p₀, p̄₀)",
+        label="Полюса (pₘ, p̄ₘ)",
     )
     ax.set(aspect="equal")
 
@@ -108,12 +108,15 @@ def plot_poles_zeros(notch: NotchFilter, path: Path) -> None:
             "Im z", (0, VIEW_R), xytext=(7, -3), textcoords="offset points", va="top"
         )
 
-        z0, p0 = notch.zeros[0], notch.poles[0]
+        idx_first = int(np.argmin(notch.omega0))
+        z0, p0 = notch.zeros[idx_first], notch.poles[idx_first]
+        k_first = notch.k0[idx_first]
+
         _draw_zp(zoom, notch)
         zoom.set(
             xlim=(z0.real - ZOOM_W, z0.real + ZOOM_W),
             ylim=(z0.imag - ZOOM_W, z0.imag + ZOOM_W),
-            title="Увеличение у верхней пары",
+            title=f"Увеличение у пары k = {k_first}",
         )
         zoom.set_xlabel("Re z", loc="right")
         zoom.annotate(
@@ -158,11 +161,13 @@ def plot_filtering(
     filtered: np.ndarray,
     X_k: np.ndarray,
     Y_k: np.ndarray,
-    k0: int,
+    k0: int | tuple[int, ...],
     K_max: int,
     path: Path,
 ) -> None:
     """Исходный x[n] и очищенный y[n] ряд во времени и по спектру (|X_k|, |Y_k|)."""
+    harmonics = (k0,) if isinstance(k0, int) else tuple(k0)
+
     with plt.style.context(DARK_THEME):
         fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11, 7), layout="constrained")
         ax1.plot(traffic, lw=0.9, label="Исходный ряд x[n]")
@@ -172,10 +177,17 @@ def plot_filtering(
         bins, N = np.arange(1, K_max + 1), len(traffic)
         ax2.plot(bins, 2 * np.abs(X_k[bins]) / N, ".-", label="До фильтрации")
         ax2.plot(bins, 2 * np.abs(Y_k[bins]) / N, ".-", label="После фильтрации")
-        ax2.axvline(k0, color="gray", ls="--", label=f"k₀ = {k0}")
+
+        label_k = f"k₀ = {', '.join(map(str, harmonics))}"
+        for i, k in enumerate(harmonics):
+            ax2.axvline(k, color="gray", ls="--", label=label_k if i == 0 else None)
+
         ax2.set(xlabel="Номер гармоники k", ylabel="Амплитуда A_k")
 
         for ax in (ax1, ax2):
-            ax.grid(alpha=0.25)
-            ax.legend()
+            ax1.grid(alpha=0.25)
+            ax1.legend(loc="upper left")
+            ax2.grid(alpha=0.25)
+            ax2.legend(loc="upper left")
+
         _save(fig, path)
